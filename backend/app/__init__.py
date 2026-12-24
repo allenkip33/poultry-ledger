@@ -5,7 +5,7 @@ from pathlib import Path
 from flask import Flask, jsonify, send_from_directory
 from flask.json.provider import DefaultJSONProvider
 
-from app.config import DevConfig, ProdConfig, TestConfig
+from app.config import DevConfig, ProdConfig, TestConfig, local_key, require_private_keys
 from app.extensions import db, jwt, ma, migrate
 
 CONFIGS = {"dev": DevConfig, "test": TestConfig, "prod": ProdConfig}
@@ -28,8 +28,11 @@ class LedgerJSON(DefaultJSONProvider):
 def create_app(config_name: str = "dev") -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config.from_object(CONFIGS[config_name])
-    if config_name == "prod" and app.config["SECRET_KEY"] == "dev-secret-change-me":
-        raise RuntimeError("Set SECRET_KEY in the environment before running in production.")
+    if config_name == "prod":
+        require_private_keys(app.config)
+    elif not app.config["SECRET_KEY"]:
+        app.config["SECRET_KEY"] = local_key(app.config["KEY_FILE"])
+    app.config["JWT_SECRET_KEY"] = app.config["JWT_SECRET_KEY"] or app.config["SECRET_KEY"]
     app.json = LedgerJSON(app)
 
     db.init_app(app)

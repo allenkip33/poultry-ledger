@@ -52,6 +52,10 @@ pip install gunicorn
 APP_CONFIG=prod gunicorn -w 3 -b 0.0.0.0:8000 wsgi:app
 ```
 
+Always set `APP_CONFIG=prod` on a live system. It then refuses to start unless
+`SECRET_KEY` is a private value of at least 32 characters, and it won't load the
+demo accounts, whose password is public.
+
 ## Tests
 
 ```bash

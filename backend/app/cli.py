@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import click
+from flask import current_app
 from sqlalchemy import select
 
 from app.extensions import db
@@ -32,6 +33,8 @@ def register_cli(app) -> None:
     @click.option("--password", default="changeme123", show_default=True)
     def seed_demo(password):
         """Load batch 2026-B07 with the figures from spec section 8."""
+        if current_app.config.get("PRODUCTION"):
+            raise click.ClickException("Demo accounts have a public password, so they cannot be loaded in production.")
         if db.session.execute(select(Batch).where(Batch.code == "2026-B07")).scalar_one_or_none():
             raise click.ClickException("Batch 2026-B07 already exists; nothing loaded.")
         seed(password)
